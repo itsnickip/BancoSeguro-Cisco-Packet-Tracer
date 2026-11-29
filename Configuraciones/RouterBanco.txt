@@ -1,0 +1,143 @@
+interface GigabitEthernet0/0
+ description TRUNK_SWITCHPRINCIPAL
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/0.10
+ description GATEWAY_VLAN10_CAJEROS
+ encapsulation dot1Q 10
+ ip address 10.10.0.65 255.255.255.240
+ ip nat inside
+ ip access-group ACL_CAJEROS in
+!
+interface GigabitEthernet0/0.20
+ description GATEWAY_VLAN20_ADMINISTRACION
+ encapsulation dot1Q 20
+ ip address 10.10.0.33 255.255.255.224
+ ip nat inside
+ ip access-group ACL_ADMINISTRACION in
+!
+interface GigabitEthernet0/0.30
+ description GATEWAY_VLAN30_SERVIDORES
+ encapsulation dot1Q 30
+ ip address 10.10.0.97 255.255.255.248
+ ip nat inside
+!
+interface GigabitEthernet0/0.40
+ description GATEWAY_VLAN40_SEGURIDAD
+ encapsulation dot1Q 40
+ ip address 10.10.0.105 255.255.255.248
+ ip nat inside
+ ip access-group ACL_SEGURIDAD in
+!
+interface GigabitEthernet0/0.50
+ description GATEWAY_VLAN50_WIFI_CLIENTES
+ encapsulation dot1Q 50
+ ip address 10.10.0.1 255.255.255.224
+ ip helper-address 10.10.0.98
+ ip nat inside
+ ip access-group ACL_WIFI_CLIENTES in
+!
+interface GigabitEthernet0/0.60
+ description GATEWAY_VLAN60_WIFI_PERSONAL
+ encapsulation dot1Q 60
+ ip address 10.10.0.81 255.255.255.240
+ ip helper-address 10.10.0.98
+ ip nat inside
+ ip access-group ACL_WIFI_PERSONAL in
+!
+interface GigabitEthernet0/1
+ description ENLACE_ROUTERISP
+ ip address 10.10.0.113 255.255.255.252
+ ip nat outside
+ ip access-group ACL_EXTERNA in
+ duplex auto
+ speed auto
+!
+ speed auto
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+ip nat inside source list 1 interface GigabitEthernet0/1 overload
+ip nat inside source static tcp 10.10.0.100 80 10.10.0.113 80
+ip classless
+ip route 0.0.0.0 0.0.0.0 10.10.0.114
+!
+ip flow-export version 9
+!
+!
+ip access-list extended ACL_CAJEROS
+ permit udp 10.10.0.64 0.0.0.15 host 10.10.0.99 eq domain
+ permit tcp 10.10.0.64 0.0.0.15 host 10.10.0.99 eq domain
+ permit icmp 10.10.0.64 0.0.0.15 host 10.10.0.65 echo
+ permit tcp 10.10.0.64 0.0.0.15 host 10.10.0.100 eq www
+ permit tcp 10.10.0.64 0.0.0.15 host 10.10.0.100 eq 443
+ permit ip 10.10.0.64 0.0.0.15 host 10.10.0.118
+ deny ip 10.10.0.64 0.0.0.15 10.10.0.0 0.0.0.127
+ permit ip 10.10.0.64 0.0.0.15 any
+ip access-list extended ACL_WIFI_CLIENTES
+ permit icmp host 10.10.0.4 host 10.10.0.85 echo-reply
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.10.0.0 0.0.0.31 host 10.10.0.99 eq domain
+ permit tcp 10.10.0.0 0.0.0.31 host 10.10.0.99 eq domain
+ permit icmp 10.10.0.0 0.0.0.31 host 10.10.0.1 echo
+ permit ip 10.10.0.0 0.0.0.31 host 10.10.0.118
+ deny ip 10.10.0.0 0.0.0.31 10.10.0.0 0.0.0.127
+ permit ip 10.10.0.0 0.0.0.31 any
+ip access-list extended ACL_ADMINISTRACION
+ permit udp 10.10.0.32 0.0.0.31 host 10.10.0.99 eq domain
+ permit tcp 10.10.0.32 0.0.0.31 host 10.10.0.99 eq domain
+ permit icmp 10.10.0.32 0.0.0.31 host 10.10.0.33 echo
+ permit tcp 10.10.0.32 0.0.0.31 host 10.10.0.101
+ permit ip 10.10.0.32 0.0.0.31 host 10.10.0.118
+ deny ip 10.10.0.32 0.0.0.31 10.10.0.0 0.0.0.127
+ permit ip 10.10.0.32 0.0.0.31 any
+ip access-list extended ACL_SEGURIDAD
+ permit ip host 10.10.0.106 host 10.10.0.102
+ permit ip host 10.10.0.107 host 10.10.0.101
+ permit ip host 10.10.0.108 host 10.10.0.99
+ permit ip host 10.10.0.109 host 10.10.0.98
+ permit ip host 10.10.0.110 host 10.10.0.118
+ permit icmp 10.10.0.104 0.0.0.7 host 10.10.0.105 echo
+ deny ip any any
+ip access-list extended ACL_WIFI_PERSONAL
+ permit icmp host 10.10.0.85 host 10.10.0.4 echo
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.10.0.80 0.0.0.15 host 10.10.0.99 eq domain
+ permit icmp 10.10.0.80 0.0.0.15 host 10.10.0.81 echo
+ permit tcp 10.10.0.80 0.0.0.15 host 10.10.0.100 eq www
+ permit tcp 10.10.0.80 0.0.0.15 host 10.10.0.100 eq 443
+ permit tcp 10.10.0.80 0.0.0.15 host 10.10.0.101
+ permit ip 10.10.0.80 0.0.0.15 host 10.10.0.118
+ deny ip 10.10.0.80 0.0.0.15 10.10.0.0 0.0.0.127
+ permit ip 10.10.0.80 0.0.0.15 any
+access-list 1 permit 10.10.0.0 0.0.0.63
+access-list 1 permit 10.10.0.64 0.0.0.31
+access-list 1 permit 10.10.0.96 0.0.0.15
+ip access-list extended ACL_EXTERNA
+ deny ip any 10.10.0.0 0.0.0.63
+ deny ip any 10.10.0.64 0.0.0.31
+ deny ip any 10.10.0.96 0.0.0.15
+ permit tcp any host 10.10.0.113 eq www
+ permit tcp any host 10.10.0.113 established
+ permit icmp any host 10.10.0.113 echo-reply
+ deny ip any any
+!
+!
+!
+!
+!
+line con 0
+!
+line aux 0
+!
+line vty 0 4
+ login
+!
+!
+!
+end
